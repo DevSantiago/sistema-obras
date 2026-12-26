@@ -803,7 +803,7 @@ El módulo de solicitudes utiliza una única tabla principal para consultar y ge
 
 No existen bandejas independientes por rol. La misma tabla adapta la información mostrada mediante filtros y acciones disponibles, de acuerdo con el rol del usuario, el estado de la solicitud y los permisos asignados sobre el proyecto.
 
-Todo usuario con un acceso activo a un proyecto puede consultar todas las solicitudes asociadas a ese proyecto, independientemente de quién las haya creado. Esta visibilidad no concede por sí sola permisos para editar, enviar, aprobar o pagar solicitudes.
+Los borradores solo son visibles para su creador y el `ADMINISTRADOR`. Para consultar solicitudes enviadas se exige acceso activo al proyecto base y a la línea de negocio correspondiente; un acceso a `OBRA` no habilita `INTERVENTORIA` ni viceversa. Ser creador, haber aprobado anteriormente o tener permisos de aprobación o pago no reemplaza ese acceso. El `ADMINISTRADOR` conserva consulta transversal. Esta visibilidad no concede permisos para editar, enviar, aprobar o pagar solicitudes.
 
 ---
 
@@ -879,9 +879,11 @@ En futuras versiones podrá permitirse seleccionar el tipo de fecha a consultar 
 
 ## 9.3 Visibilidad por rol
 
+Los borradores solo son visibles para su creador y el `ADMINISTRADOR`. Para consultar solicitudes enviadas se exige acceso activo al proyecto base y a la línea de negocio correspondiente; un acceso a `OBRA` no habilita `INTERVENTORIA` ni viceversa. Ser creador, haber aprobado anteriormente o tener permisos de aprobación o pago no reemplaza ese acceso. El `ADMINISTRADOR` conserva consulta transversal. El historial personal también exige que el acceso continúe activo. Los estados mencionados a continuación identifican las solicitudes que cada rol puede atender, no excepciones al alcance de consulta.
+
 ### Solicitante
 
-Puede visualizar todas las solicitudes creadas por él mismo, independientemente del estado en que se encuentren.
+Puede visualizar sus propios borradores y las solicitudes enviadas de proyectos y líneas con acceso activo.
 
 Los filtros disponibles le permitirán consultar:
 
@@ -891,7 +893,7 @@ Los filtros disponibles le permitirán consultar:
 - Pagadas.
 - Histórico.
 
-No puede visualizar solicitudes creadas por otros usuarios.
+Puede consultar solicitudes enviadas de otros usuarios dentro del mismo alcance autorizado.
 
 ---
 
@@ -899,7 +901,7 @@ No puede visualizar solicitudes creadas por otros usuarios.
 
 Puede visualizar:
 
-- sus propias solicitudes;
+- sus propios borradores y las solicitudes enviadas de proyectos y líneas con acceso activo;
 - solicitudes en estado `PENDIENTE_APROBADOR_1`;
 - solicitudes en estado `DEVUELTA_APROBADOR_1`.
 
@@ -918,7 +920,7 @@ No puede visualizar borradores creados por otros usuarios.
 
 Puede visualizar:
 
-- sus propias solicitudes;
+- sus propios borradores y las solicitudes enviadas de proyectos y líneas con acceso activo;
 - solicitudes en estado `PENDIENTE_APROBADOR_2`.
 
 Desde la tabla podrá consultar sus solicitudes pendientes utilizando el filtro **Pendientes de mi aprobación**.
@@ -935,7 +937,7 @@ No participa en las solicitudes que aún no han sido aprobadas por el primer niv
 
 Puede visualizar:
 
-- sus propias solicitudes;
+- sus propios borradores y las solicitudes enviadas de proyectos y líneas con acceso activo;
 - solicitudes en estado `PROGRAMADA_PAGO`;
 - solicitudes en estado `PAGADA`.
 
@@ -1003,7 +1005,8 @@ PROGRAMADA_PAGO
 ```
 
 podrán ser gestionadas por los roles **PAGOS** y **AUXILIAR_CONTABLE** cuando
-este último tenga el permiso `MARCAR_COMO_PAGADO`.
+este último tenga el permiso `MARCAR_COMO_PAGADO`. La devolución hacia
+Aprobación nivel 1 requiere además `DEVOLVER_DESDE_PAGOS`.
 
 > **Regla de negocio**
 

@@ -372,7 +372,7 @@ Criterios:
 
 - Existen roles base: `ADMINISTRADOR`, `DIRECTOR`, `APROBADOR_1`, `APROBADOR_2`, `AUXILIAR_CONTABLE`, `PAGOS` y `SOLICITANTE`.
 - El rol `LECTURA` se conserva como referencia histórica, pero queda fuera del flujo activo del MVP salvo decisión posterior.
-- Existen permisos base como `CREAR_SOLICITUDES`, `CREAR_PROYECTOS`, `CREAR_USUARIOS`, `ASIGNAR_ACCESOS`, `APROBAR_NIVEL_1`, `APROBAR_NIVEL_2`, `MARCAR_COMO_PAGADO` y `CONSULTAR_TODO`.
+- Existen permisos base como `CREAR_SOLICITUDES`, `CREAR_PROYECTOS`, `CREAR_USUARIOS`, `ASIGNAR_ACCESOS`, `APROBAR_NIVEL_1`, `APROBAR_NIVEL_2`, `MARCAR_COMO_PAGADO`, `DEVOLVER_DESDE_PAGOS` y `CONSULTAR_TODO`.
 - Los permisos se asignan mediante `roles_permisos`.
 - Las líneas permitidas por rol se asignan mediante `roles_lineas_negocio`.
 - El seed crea o actualiza roles, permisos, líneas por rol y usuario administrador.
@@ -755,7 +755,7 @@ Crear, editar, enviar y consultar solicitudes de pago.
 b
 Reglas de visibilidad:
 
-- Todo usuario con acceso activo a un proyecto ve todas las solicitudes de ese proyecto.
+- Los borradores solo son visibles para su creador y el `ADMINISTRADOR`. Para consultar solicitudes enviadas se exige acceso activo al proyecto base y a la línea de negocio correspondiente; un acceso a `OBRA` no habilita `INTERVENTORIA` ni viceversa. Ser creador, haber aprobado anteriormente o tener permisos de aprobación o pago no reemplaza ese acceso. El `ADMINISTRADOR` conserva consulta transversal.
 - La visibilidad no habilita acciones adicionales: editar, enviar, aprobar y pagar siguen dependiendo del rol, permiso y estado.
 - `APROBADOR_1` recibe para operar solicitudes en `PENDIENTE_APROBADOR_1` y `DEVUELTA_APROBADOR_1`.
 - `APROBADOR_2` recibe para operar solicitudes en `PENDIENTE_APROBADOR_2`.

@@ -20,6 +20,7 @@ import {
   registrarTransferenciasRepository,
   registrarPagoNominaGrupalRepository,
   obtenerAccesoActivoUsuarioProyectoLineaRepository,
+  obtenerAccesoActivoUsuarioProyectoRepository,
   obtenerBeneficiarioActivoRepository,
   obtenerCentroCostoActivoRepository,
   obtenerFondoActivoPorProyectoRepository,
@@ -90,6 +91,7 @@ vi.mock("../solicitudes-pago.repository", () => ({
   registrarPagoNominaGrupalRepository: vi.fn(),
   listarDetallesNominaParaPagosRepository: vi.fn().mockResolvedValue([]),
   obtenerAccesoActivoUsuarioProyectoLineaRepository: vi.fn(),
+  obtenerAccesoActivoUsuarioProyectoRepository: vi.fn(),
   obtenerBeneficiarioActivoRepository: vi.fn(),
   obtenerCentroCostoActivoRepository: vi.fn(),
   obtenerFondoActivoPorProyectoRepository: vi.fn(),
@@ -167,7 +169,7 @@ const usuarioAuxiliarContable: UsuarioSesion = {
 
 const usuarioAuxiliarContablePagos: UsuarioSesion = {
   ...usuarioAuxiliarContable,
-  permisos: ["MARCAR_COMO_PAGADO"],
+  permisos: ["MARCAR_COMO_PAGADO", "DEVOLVER_DESDE_PAGOS"],
 };
 
 const usuarioAprobador2: UsuarioSesion = {
@@ -187,7 +189,7 @@ const usuarioPagos: UsuarioSesion = {
   telefono: null,
   estado: "ACTIVO",
   roles: ["PAGOS"],
-  permisos: ["MARCAR_COMO_PAGADO"],
+  permisos: ["MARCAR_COMO_PAGADO", "DEVOLVER_DESDE_PAGOS"],
 };
 
 const usuarioAdministrador: UsuarioSesion = {
@@ -607,13 +609,16 @@ describe("solicitudes-pago.service - historial de aprobaciones", () => {
     );
   });
 
-  it("permite al aprobador de nivel 1 consultar el detalle aunque la solicitud haya avanzado a otro estado", async () => {
+  it("permite al aprobador de nivel 1 consultar el detalle avanzado con acceso activo al proyecto y línea", async () => {
     vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
       ...solicitudProveedorBorrador,
       estado_actual: "PENDIENTE_APROBADOR_2",
       aprobado_1_por: usuarioAprobador1.id,
       aprobado_1_en: fechaMock,
     } as never);
+
+    vi.mocked(obtenerAccesoActivoUsuarioProyectoLineaRepository)
+      .mockResolvedValue(accesoDirectorMock as never);
 
     const resultado = await obtenerSolicitudPagoPorIdService(
       usuarioAprobador1,
@@ -623,6 +628,114 @@ describe("solicitudes-pago.service - historial de aprobaciones", () => {
     expect(resultado.status).toBe(200);
     expect(resultado.body.ok).toBe(true);
     expect(resultado.body.data?.solicitud.id).toBe("solicitud-1");
+  });
+});
+
+describe("solicitudes-pago.service - privacidad y acceso al detalle", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(obtenerAccesoActivoUsuarioProyectoRepository)
+      .mockResolvedValue(null);
+    vi.mocked(obtenerAccesoActivoUsuarioProyectoLineaRepository)
+      .mockResolvedValue(null);
+  });
+
+  it.each([
+    ["creador", usuarioSolicitante],
+    ["administrador", usuarioAdministrador],
+  ])("permite al %s consultar un borrador sin acceso asignado", async (_, usuario) => {
+    vi.mocked(obtenerSolicitudPagoPorIdRepository)
+      .mockResolvedValue(solicitudProveedorBorrador as never);
+
+    const resultado = await obtenerSolicitudPagoPorIdService(usuario, "solicitud-1");
+
+    expect(resultado.status).toBe(200);
+    expect(resultado.body.ok).toBe(true);
+  });
+
+  it.each([usuarioDirector, usuarioAprobador1, usuarioAprobador2, usuarioPagos])(
+    "rechaza un borrador ajeno aunque $roles tenga acceso al proyecto y línea",
+    async (usuario) => {
+      vi.mocked(obtenerSolicitudPagoPorIdRepository)
+        .mockResolvedValue(solicitudProveedorBorrador as never);
+      vi.mocked(obtenerAccesoActivoUsuarioProyectoRepository)
+        .mockResolvedValue({ id: "acceso-1" } as never);
+      vi.mocked(obtenerAccesoActivoUsuarioProyectoLineaRepository)
+        .mockResolvedValue(accesoDirectorMock as never);
+
+      const resultado = await obtenerSolicitudPagoPorIdService(usuario, "solicitud-1");
+
+      expect(resultado.status).toBe(403);
+      expect(resultado.body.ok).toBe(false);
+      expect(resultado.body.data).toBeUndefined();
+    },
+  );
+
+  it.each(["OBRA", "INTERVENTORIA"])(
+    "permite una solicitud enviada con acceso al proyecto y línea %s",
+    async (linea) => {
+      vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
+        ...solicitudProveedorBorrador,
+        estado_actual: "PENDIENTE_APROBADOR_2",
+        centro_costo: { ...solicitudProveedorBorrador.centro_costo, linea_negocio: linea },
+      } as never);
+      vi.mocked(obtenerAccesoActivoUsuarioProyectoRepository)
+        .mockResolvedValue({ id: "acceso-1" } as never);
+      vi.mocked(obtenerAccesoActivoUsuarioProyectoLineaRepository)
+        .mockResolvedValue({ ...accesoDirectorMock, linea_negocio: linea } as never);
+
+      const resultado = await obtenerSolicitudPagoPorIdService(usuarioDirector, "solicitud-1");
+
+      expect(resultado.status).toBe(200);
+    },
+  );
+
+  it.each([
+    ["OBRA", "INTERVENTORIA"],
+    ["INTERVENTORIA", "OBRA"],
+  ])("el acceso a %s no permite consultar una solicitud de %s", async (_, lineaSolicitud) => {
+    vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
+      ...solicitudProveedorBorrador,
+      estado_actual: "PENDIENTE_APROBADOR_2",
+      centro_costo: { ...solicitudProveedorBorrador.centro_costo, linea_negocio: lineaSolicitud },
+    } as never);
+    vi.mocked(obtenerAccesoActivoUsuarioProyectoRepository)
+      .mockResolvedValue({ id: "acceso-otra-linea" } as never);
+
+    const resultado = await obtenerSolicitudPagoPorIdService(usuarioDirector, "solicitud-1");
+
+    expect(resultado.status).toBe(403);
+    expect(resultado.body.data).toBeUndefined();
+  });
+
+  it.each([
+    [usuarioAprobador1, "PENDIENTE_APROBADOR_1"],
+    [usuarioAprobador2, "PENDIENTE_APROBADOR_2"],
+    [usuarioPagos, "PROGRAMADA_PAGO"],
+    [usuarioSolicitante, "PAGADA"],
+  ])("el estado $1 y la relación con la solicitud no reemplazan el acceso activo", async (usuario, estado) => {
+    vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
+      ...solicitudProveedorBorrador,
+      estado_actual: estado,
+    } as never);
+
+    const resultado = await obtenerSolicitudPagoPorIdService(usuario, "solicitud-1");
+
+    expect(resultado.status).toBe(403);
+    expect(resultado.body.data).toBeUndefined();
+  });
+
+  it("una aprobación anterior no permite consultar tras perder el acceso", async () => {
+    vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
+      ...solicitudProveedorBorrador,
+      estado_actual: "PAGADA",
+      aprobado_1_por: usuarioAprobador1.id,
+    } as never);
+
+    const resultado = await obtenerSolicitudPagoPorIdService(usuarioAprobador1, "solicitud-1");
+
+    expect(resultado.status).toBe(403);
+    expect(resultado.body.data).toBeUndefined();
   });
 });
 
@@ -791,7 +904,7 @@ describe("solicitudes-pago.service - listarSolicitudesPagoService", () => {
     vi.mocked(listarSolicitudesPagoRepository).mockResolvedValue([]);
   });
 
-  it("debe mostrar al solicitante únicamente sus propias solicitudes", async () => {
+  it("debe habilitar la consulta de solicitudes propias y de proyectos asignados para el solicitante", async () => {
     const resultado = await listarSolicitudesPagoService(usuarioSolicitante);
 
     expect(resultado.status).toBe(200);
@@ -971,11 +1084,11 @@ describe("solicitudes-pago.service - listarBandejaPagosService", () => {
         proyecto_base_id: "proyecto-1",
       }),
       visibilidad: {
-        consultar_todas: true,
+        consultar_todas: false,
         usuario_id: "pagos-1",
-        incluir_propias: false,
-        incluir_proyectos_asignados: false,
-        estados_flujo: [],
+        incluir_propias: true,
+        incluir_proyectos_asignados: true,
+        estados_flujo: ["PROGRAMADA_PAGO"],
       },
     });
   });
@@ -1657,6 +1770,10 @@ describe("solicitudes-pago.service - crearSolicitudNominaIndividualService", () 
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("debe rechazar a un solicitante aunque tenga permiso general de creación", async () => {
     const resultado = await crearSolicitudNominaIndividualService(
       usuarioSolicitante,
@@ -1803,6 +1920,8 @@ describe("solicitudes-pago.service - crearSolicitudNominaIndividualService", () 
   });
 
   it("debe rechazar un periodo posterior al mes actual", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-15T12:00:00.000Z"));
     const resultado = await crearSolicitudNominaIndividualService(
       usuarioDirector,
       {
@@ -4261,6 +4380,24 @@ describe("solicitudes-pago.service - devolución de aprobaciones", () => {
     );
   });
 
+  it("permite que Auxiliar Contable devuelva desde Pagos con DEVOLVER_DESDE_PAGOS", async () => {
+    vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
+      ...solicitudProveedorBorrador,
+      estado_actual: "PROGRAMADA_PAGO",
+      numero_solicitud: "SOL-001",
+    } as never);
+    vi.mocked(devolverSolicitudPagoRepository).mockResolvedValue({ count: 1 });
+
+    const resultado = await devolverSolicitudPagoService(
+      usuarioAuxiliarContablePagos,
+      "solicitud-1",
+      { motivo: "Corregir el valor aprobado" },
+    );
+
+    expect(resultado.status).toBe(200);
+    expect(resultado.body.data?.estado_destino).toBe("DEVUELTA_APROBADOR_1");
+  });
+
   it("no permite que un aprobador de nivel 1 devuelva una solicitud desde Pagos", async () => {
     vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
       ...solicitudProveedorBorrador,
@@ -4270,6 +4407,23 @@ describe("solicitudes-pago.service - devolución de aprobaciones", () => {
 
     const resultado = await devolverSolicitudPagoService(
       usuarioAprobador1,
+      "solicitud-1",
+      { motivo: "Corregir el valor aprobado" },
+    );
+
+    expect(resultado.status).toBe(403);
+    expect(devolverSolicitudPagoRepository).not.toHaveBeenCalled();
+  });
+
+  it("no permite devolver desde Pagos usando solo MARCAR_COMO_PAGADO", async () => {
+    vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
+      ...solicitudProveedorBorrador,
+      estado_actual: "PROGRAMADA_PAGO",
+      numero_solicitud: "SOL-001",
+    } as never);
+
+    const resultado = await devolverSolicitudPagoService(
+      { ...usuarioPagos, permisos: ["MARCAR_COMO_PAGADO"] },
       "solicitud-1",
       { motivo: "Corregir el valor aprobado" },
     );

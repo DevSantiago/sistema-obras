@@ -497,28 +497,22 @@ export async function listarSolicitudesPagoRepository(input: {
 
   if (input.visibilidad.incluir_propias) {
     condicionesVisibilidad.push({
+      estado_actual: "BORRADOR",
       creado_por: input.visibilidad.usuario_id,
     });
   }
 
-  if (input.visibilidad.incluir_proyectos_asignados) {
-    condicionesVisibilidad.push({
-      proyecto_base: {
-        accesos: {
-          some: {
-            usuario_id: input.visibilidad.usuario_id,
-            activo: true,
-          },
-        },
-      },
+  if (!input.visibilidad.consultar_todas && input.visibilidad.incluir_proyectos_asignados) {
+    const accesos = await prisma.accesos_usuario_proyecto.findMany({
+      where: { usuario_id: input.visibilidad.usuario_id, activo: true },
+      select: { proyecto_base_id: true, linea_negocio: true },
     });
-  }
-
-  if (input.visibilidad.estados_flujo.length > 0) {
     condicionesVisibilidad.push({
-      estado_actual: {
-        in: input.visibilidad.estados_flujo,
-      },
+      estado_actual: { not: "BORRADOR" },
+      OR: accesos.map((acceso) => ({
+        proyecto_base_id: acceso.proyecto_base_id,
+        centro_costo: { linea_negocio: acceso.linea_negocio },
+      })),
     });
   }
 
@@ -546,12 +540,25 @@ export async function listarSolicitudesPagoRepository(input: {
 export async function listarSolicitudesAprobadasPorUsuarioRepository(input: {
   nivel: 1 | 2;
   usuario_id: string;
+  consultar_todas?: boolean;
 }) {
+  const accesos = input.consultar_todas ? [] : await prisma.accesos_usuario_proyecto.findMany({
+    where: { usuario_id: input.usuario_id, activo: true },
+    select: { proyecto_base_id: true, linea_negocio: true },
+  });
   return prisma.solicitudes_pago.findMany({
-    where:
-      input.nivel === 1
+    where: {
+      ...(input.nivel === 1
         ? { aprobado_1_por: input.usuario_id }
-        : { aprobado_2_por: input.usuario_id },
+        : { aprobado_2_por: input.usuario_id }),
+      estado_actual: { not: "BORRADOR" },
+      ...(!input.consultar_todas ? {
+        OR: accesos.map((acceso) => ({
+          proyecto_base_id: acceso.proyecto_base_id,
+          centro_costo: { linea_negocio: acceso.linea_negocio },
+        })),
+      } : {}),
+    },
     include: solicitudPagoInclude,
     orderBy:
       input.nivel === 1

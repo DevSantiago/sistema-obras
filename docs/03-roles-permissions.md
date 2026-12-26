@@ -69,6 +69,8 @@ APROBAR_NIVEL_2
 
 MARCAR_COMO_PAGADO
 
+DEVOLVER_DESDE_PAGOS
+
 CONSULTAR_TODO
 ```
 
@@ -131,7 +133,7 @@ El sistema evalúa simultáneamente:
 - el estado de la solicitud;
 - la relación del usuario con la solicitud.
 
-Un acceso activo al proyecto permite consultar todas sus solicitudes. Las acciones sobre cada solicitud continúan condicionadas por el rol, los permisos y el estado del flujo.
+Los borradores solo son visibles para su creador y el `ADMINISTRADOR`. Para consultar solicitudes enviadas se exige acceso activo al proyecto base y a la línea de negocio correspondiente; un acceso a `OBRA` no habilita `INTERVENTORIA` ni viceversa. Ser creador, haber aprobado anteriormente o tener permisos de aprobación o pago no reemplaza ese acceso. El `ADMINISTRADOR` conserva consulta transversal. Las acciones continúan condicionadas por el rol, los permisos y el estado.
 
 Las reglas detalladas de visibilidad se encuentran definidas en el documento **02-business-process.md**.
 
@@ -349,8 +351,9 @@ Su participación se concentra en los procesos contables y financieros definidos
 - Crear solicitudes cuando corresponda.
 - Consultar solicitudes programadas y registrar pagos con el permiso
   `MARCAR_COMO_PAGADO`.
-- Devolver solicitudes programadas a Aprobación nivel 1, indicando un motivo,
-  cuando se requiera corregir el importe aprobado.
+- Devolver solicitudes programadas a Aprobación nivel 1 con el permiso
+  `DEVOLVER_DESDE_PAGOS`, indicando un motivo cuando se requiera corregir el
+  importe aprobado.
 - Acceder al módulo de beneficiarios y crear o actualizar sus registros.
 - Registrar operaciones financieras autorizadas para su rol.
 - Registrar anticipos de entidades al fondo general de un proyecto.
@@ -379,11 +382,16 @@ Su intervención inicia cuando una solicitud alcanza el estado **PROGRAMADA_PAGO
 - Registrar la información del desembolso.
 - Adjuntar los soportes del pago.
 - Generar los movimientos financieros derivados de la operación.
+- Devolver a Aprobación nivel 1 las solicitudes en `PROGRAMADA_PAGO` cuando
+  detecte que el importe aprobado requiere corrección.
 
 ### Permisos principales
 
 - Consultar solicitudes programadas para pago.
 - Registrar pagos.
+- Devolver solicitudes en `PROGRAMADA_PAGO` a `DEVUELTA_APROBADOR_1`, con
+  motivo obligatorio y trazabilidad, cuando tenga el permiso
+  `DEVOLVER_DESDE_PAGOS`.
 - Adjuntar soportes del pago.
 - Finalizar solicitudes mediante el registro del pago.
 - Consultar fondos generales y gasto acumulado.
@@ -393,7 +401,7 @@ Su intervención inicia cuando una solicitud alcanza el estado **PROGRAMADA_PAGO
 No puede:
 
 - aprobar solicitudes;
-- devolver solicitudes;
+- devolver solicitudes desde estados distintos de `PROGRAMADA_PAGO`;
 - crear o modificar proyectos;
 - administrar usuarios o permisos;
 - programar pagos, ya que esta acción ocurre automáticamente al finalizar el proceso de aprobación.
@@ -445,7 +453,7 @@ No puede:
 | Aprobar nivel 1 | ✓ | — | ✓ | — | — | — | — |
 | Aprobar nivel 2 | ✓ | — | — | ✓ | — | — | — |
 | Registrar pagos | ✓ | — | — | — | Con `MARCAR_COMO_PAGADO` | ✓ | — |
-| Devolver solicitud programada a aprobación nivel 1 | ✓ | — | — | — | Con `MARCAR_COMO_PAGADO` | ✓ | — |
+| Devolver solicitud programada a aprobación nivel 1 | ✓ | — | — | — | Con `DEVOLVER_DESDE_PAGOS` | Con `DEVOLVER_DESDE_PAGOS` | — |
 | Registrar anticipos | ✓ | — | — | — | ✓ | — | — |
 | Registrar préstamos | ✓ | — | — | — | ✓ | — | — |
 | Consultar fondos y movimientos | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
