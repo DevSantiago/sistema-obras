@@ -481,13 +481,6 @@ const trabajadoresFiltrados = useMemo(() => {
                           </button>
                         );
                       })}
-                      <button
-                        type="button"
-                        className={styles.comboboxCreateAction}
-                        onClick={() => setCreandoBeneficiario(true)}
-                      >
-                        + Crear otro trabajador
-                      </button>
                     </>
                   ) : (
                     <div className={styles.comboboxEmptyState}>

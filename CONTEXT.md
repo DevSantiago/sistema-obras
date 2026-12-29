@@ -18,6 +18,14 @@ Este documento únicamente explica el porqué de muchas decisiones para evitar q
 
 ## Trabajo actual
 
+- Trabajo actual en `codex/hu-2106-crear-solo-sin-coincidencia`, actualizada desde
+  `dev` (`6eb2484`). Los cuatro formularios ofrecen crear beneficiarios solo
+  con búsqueda no vacía sin coincidencias. Pruebas focalizadas aprobadas
+  (22 tests) y build completado. El usuario confirmó en local la aparición de
+  Crear trabajador en nómina individual y reembolso. Promoción autorizada
+  a `dev` y `stg`; validación funcional en STG pendiente. HU-2107 sigue
+  pendiente en su rama.
+
 - La regla de visibilidad por proyecto y línea de negocio está implementada,
   probada y mergeada en `dev`.
 - La devolución de `PROGRAMADA_PAGO` a `DEVUELTA_APROBADOR_1` requiere

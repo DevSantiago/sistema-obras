@@ -37,7 +37,7 @@ backlog; no se consideran contradicciones confirmadas todavía.
 | # | Punto | Evidencia por revisar | Estado |
 |---|---|---|---|
 | 13 | HU-1905 quedó en desarrollo, aunque parte del webhook se implementó en código. WhatsApp no se utilizará y esa integración no se publicó. | Se marcó HU-1905 y la Épica 19 como `DESCARTADA`; la Épica 20 queda como Push independiente y HU-2006 también se descarta. No se requiere homologación en STG. | **Cerrada: fuera de alcance; implementación parcial no publicada.** |
-| 14 | HU-2106 aparece `EN DESARROLLO`, aunque los formularios incluyen creación contextual de beneficiarios. | Revisar criterios por tipo de beneficiario y evidencia funcional antes de marcarla terminada. | **Por validar.** |
+| 14 | HU-2106 ofrecía crear beneficiarios incluso con coincidencias en la búsqueda. | Se retiró la acción de crear cuando hay coincidencias en proveedor, nómina individual, reembolso e impuestos. Las búsquedas vacías o con espacios tampoco ofrecen crear. Pruebas focalizadas aprobadas. | **Implementada en `codex/hu-2106-crear-solo-sin-coincidencia`. 22 pruebas y build aprobados, prueba local de trabajadores confirmada por el usuario. Promoción a `dev` y `stg` autorizada; validación funcional STG pendiente.** |
 | 15 | HU-2107 describe adjuntos al devolver, cuya implementación aparece en API, servicio y UI, pero la historia no muestra estado explícito. | Confirmar cobertura de todos los criterios y registrar el estado de la historia. | **Por validar.** |
 
 ## Otros pendientes
