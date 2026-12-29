@@ -91,6 +91,23 @@ export function usuarioPuedeEditarSolicitud(
     return false;
   }
 
+  if (
+    solicitud.tipo_solicitud === "PAGO_NOMINA" &&
+    solicitud.modalidad_nomina === "AGRUPADA_EXCEL" &&
+    solicitud.estado_actual !== "BORRADOR"
+  ) {
+    return false;
+  }
+
+  if (
+    solicitud.tipo_solicitud !== "PAGO_PROVEEDOR" &&
+    solicitud.tipo_solicitud !== "PAGO_NOMINA" &&
+    solicitud.tipo_solicitud !== "REEMBOLSO" &&
+    solicitud.tipo_solicitud !== "PAGO_IMPUESTO"
+  ) {
+    return false;
+  }
+
   return (
     solicitud.creado_por === usuario.id ||
     usuario.roles.includes("ADMINISTRADOR")
