@@ -12,6 +12,98 @@ Este documento únicamente explica el porqué de muchas decisiones para evitar q
 
 ---
 
+# Punto de reanudación
+
+Última actualización: 2026-12-26.
+
+## Trabajo actual
+
+- Trabajo actual en `codex/hu-2106-crear-solo-sin-coincidencia`, actualizada desde
+  `dev` (`6eb2484`). Los cuatro formularios ofrecen crear beneficiarios solo
+  con búsqueda no vacía sin coincidencias. Pruebas focalizadas aprobadas
+  (22 tests) y build completado. El usuario confirmó en local la aparición de
+  Crear trabajador en nómina individual y reembolso. Promoción autorizada
+  a `dev` y `stg`; validación funcional en STG pendiente. HU-2107 sigue
+  pendiente en su rama.
+
+- La regla de visibilidad por proyecto y línea de negocio está implementada,
+  probada y mergeada en `dev`.
+- La devolución de `PROGRAMADA_PAGO` a `DEVUELTA_APROBADOR_1` requiere
+  `DEVOLVER_DESDE_PAGOS`. `MARCAR_COMO_PAGADO` se conserva para registrar pagos.
+- La migración `20261226100000_add_devolver_desde_pagos_permission` está
+  aplicada en la base local.
+- Se probó en local la solicitud
+  `SOL-PRO-OBRA-VIA URBANA GUAMAL - CARRERA 6-2026-000002`; quedó en
+  `DEVUELTA_APROBADOR_1`, con origen `PROGRAMADA_PAGO`.
+- Validación local: 556 tests aprobados en 74 archivos y build completado.
+- Contradicción #3 trabajada localmente en esta rama: documentación de edición de
+  solicitudes conciliada con UI/API; la lista dejó de ofrecer edición para `OTRO_PAGO` y
+  nómina grupal en `DEVUELTA_SOLICITANTE`. Prueba focalizada: 12 tests
+  aprobados; `npm run build` completado.
+- Contradicción #4 trabajada localmente en esta rama: `docs/12-user-roles-flow.md` ahora
+  separa pagos, devoluciones, anticipos y préstamos implementados de las
+  capacidades financieras que siguen proyectadas.
+- Contradicción #5: se quitó `BORRADOR → ANULADA` del diagrama porque anular
+  solo aplica a `PENDIENTE_APROBADOR_1`. La eliminación física del borrador
+  sigue siendo un requerimiento sin endpoint ni acción en la interfaz; HU-0805
+  quedó marcada parcialmente implementada.
+- Contradicción #6 trabajada localmente: el ejemplo de filtro del contrato API
+  usa ahora `PENDIENTE_APROBADOR_1`; se aclara que `ENVIADA` no es estado de
+  solicitud.
+- Contradicción #7 trabajada localmente: WhatsApp no está en uso. `docs/08-security.md`
+  aclara que las rutas del webhook existen, pero solo procesan eventos si se
+  habilita `WHATSAPP_ENABLED`; también documenta sus validaciones condicionales.
+- Contradicción #9 trabajada localmente: `docs/09-deployment.md` distingue la
+  rama `dev` de los ambientes remotos y ahora refleja despliegue desde `stg` y
+  `main` en sus dos secciones repetidas.
+- Omisión #10 trabajada localmente: `docs/04-state-machine.md` y
+  `docs/12-user-roles-flow.md` nombran el permiso `DEVOLVER_DESDE_PAGOS`, los
+  actores y la transición de regreso a `DEVUELTA_APROBADOR_1`.
+- Omisión #11 trabajada localmente: la matriz de `docs/06-01-database-model.md`
+  ahora incluye las 35 entidades Prisma; los diagramas describen la relación
+  muchos-a-muchos de adjuntos en devoluciones.
+- Omisión #12 trabajada localmente: `docs/02-business-process.md` distingue la
+  tabla única de solicitudes de las vistas de trabajo e historiales separados
+  por nivel de aprobación.
+- El punto #13 se cerró como fuera de alcance: HU-1905 y la Épica 19 se marcan
+  `DESCARTADA` porque WhatsApp no se utilizará. Parte del webhook existe en el
+  código, pero no se publicó ni se homologará; la Épica 20 queda como Push
+  independiente y HU-2006 se descarta.
+- `dev` está en `6adcf1b`; `main` local está actualizado a `c226d1f`.
+- Las ramas locales `codex/pagos-soporte-retiro-opcional` y
+  `codex/retiro-vincular-pagos` fueron eliminadas. La rama remota
+  `codex/pagos-soporte-retiro-opcional` también fue eliminada.
+- La rama local `stg` está cuatro commits detrás de `origin/stg`; actualizarla
+  antes de integrarle `dev`.
+
+## Flujo acordado
+
+1. Aplicar la migración en local.
+2. Probar la funcionalidad en local desde una solicitud real.
+3. Integrar la rama de trabajo a `dev`.
+4. Promover `dev` a STG y probar allí el merge y la migración.
+5. Promover a `main` después de validar STG.
+
+## Estado de contradicciones
+
+Consultar `pendientes.md` para el inventario actualizado: las contradicciones 1
+y 2 están mergeadas en `dev`; los cambios 3 a 7 y 9 a 12, más la decisión de
+alcance #13, están en el working tree de la rama local `dev`, sin commit ni
+push. El hallazgo 5 conserva
+pendiente la implementación de eliminación física de borradores; el hallazgo 8
+necesita corrección o conciliación documental; los puntos de backlog 14 y 15 requieren
+homologación. La promoción a STG y `main` también está pendiente.
+
+## Cuidado con el workspace
+
+Al último chequeo seguían presentes cambios ajenos a esta tarea: archivos
+borrados (`CLAUDE.md`, `CURRENT_SPRINT.MD` y
+`Cotizacion_Infraestructura_Hostinger_GCP.docx`) y elementos sin seguimiento
+(`.Rhistory` y varios directorios bajo `outputs/`). No incluirlos en commits ni
+eliminarlos como parte de esta tarea.
+
+---
+
 # Objetivo del sistema
 
 El sistema administra el ciclo completo de una solicitud de pago dentro de empresas de ingeniería, interventoría y construcción.

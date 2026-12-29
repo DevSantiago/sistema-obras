@@ -568,13 +568,6 @@ function actualizarCampo<K extends keyof NominaIndividualFormularioState>(
                           </button>
                         );
                         })}
-                      <button
-                        type="button"
-                        className={styles.comboboxCreateAction}
-                        onClick={() => setCreandoTrabajador(true)}
-                      >
-                        + Crear otro trabajador
-                      </button>
                     </>
                   ) : (
                     <div className={styles.comboboxEmptyState}>

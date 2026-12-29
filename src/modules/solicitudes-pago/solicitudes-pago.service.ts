@@ -16,7 +16,6 @@ import {
   listarSolicitudesPagoRepository,
   listarSolicitudesAprobadasPorUsuarioRepository,
   obtenerAccesoActivoUsuarioProyectoLineaRepository,
-  obtenerAccesoActivoUsuarioProyectoRepository,
   obtenerBeneficiarioActivoRepository,
   obtenerCentroCostoActivoRepository,
   obtenerFondoActivoPorProyectoRepository,
@@ -1662,13 +1661,7 @@ export async function listarBandejaPagosService(
 
   const solicitudes = await listarSolicitudesPagoRepository({
     filters: filtrosNormalizados,
-    visibilidad: {
-      consultar_todas: true,
-      usuario_id: usuarioAutenticado.id,
-      incluir_propias: false,
-      incluir_proyectos_asignados: false,
-      estados_flujo: [],
-    },
+    visibilidad: construirVisibilidadSolicitudesPago(usuarioAutenticado),
   });
 
   const solicitudesOrdenadas = [...solicitudes].sort((a, b) => {
@@ -2203,6 +2196,7 @@ export async function consultarAprobacionesNivel1Service(
     listarSolicitudesAprobadasPorUsuarioRepository({
       nivel: 1,
       usuario_id: usuarioAutenticado.id,
+      ...(visibilidad.consultar_todas ? { consultar_todas: true } : {}),
     }),
   ]);
   const solicitudes = [
@@ -2335,6 +2329,7 @@ export async function consultarAprobacionesNivel2Service(
     listarSolicitudesAprobadasPorUsuarioRepository({
       nivel: 2,
       usuario_id: usuarioAutenticado.id,
+      ...(visibilidad.consultar_todas ? { consultar_todas: true } : {}),
     }),
   ]);
   const solicitudes = solicitudesPendientes.map(convertirSolicitudPago);
@@ -2492,25 +2487,18 @@ export async function obtenerSolicitudPagoPorIdService(
   const visibilidad =
     construirVisibilidadSolicitudesPago(usuarioAutenticado);
 
-  const aprobadaPorUsuario =
-    solicitud.aprobado_1_por === usuarioAutenticado.id ||
-    solicitud.aprobado_2_por === usuarioAutenticado.id;
-
+  const esBorrador = solicitud.estado_actual === "BORRADOR";
   const puedeConsultar =
     visibilidad.consultar_todas ||
-    aprobadaPorUsuario ||
-    (visibilidad.incluir_propias &&
-      solicitud.creado_por === visibilidad.usuario_id) ||
-    visibilidad.estados_flujo.includes(
-      solicitud.estado_actual as EstadoSolicitudPago,
-    ) ||
-    (visibilidad.incluir_proyectos_asignados &&
-      Boolean(
-        await obtenerAccesoActivoUsuarioProyectoRepository(
-          usuarioAutenticado.id,
-          solicitud.proyecto_base_id,
-        ),
-      ));
+    (esBorrador
+      ? solicitud.creado_por === usuarioAutenticado.id
+      : Boolean(
+          await obtenerAccesoActivoUsuarioProyectoLineaRepository(
+            usuarioAutenticado.id,
+            solicitud.proyecto_base_id,
+            solicitud.centro_costo.linea_negocio,
+          ),
+        ));
 
   if (!puedeConsultar) {
     return {
@@ -4579,7 +4567,7 @@ export async function devolverSolicitudPagoService(
       usuarioAutenticado.roles.includes("ADMINISTRADOR") ||
       ((usuarioAutenticado.roles.includes("PAGOS") ||
         usuarioAutenticado.roles.includes("AUXILIAR_CONTABLE")) &&
-        usuarioAutenticado.permisos.includes("MARCAR_COMO_PAGADO"));
+        usuarioAutenticado.permisos.includes("DEVOLVER_DESDE_PAGOS"));
 
     if (!puedeDevolverPago) {
       return { status: 403, body: { ok: false, message: "No tiene permiso para devolver solicitudes desde Pagos." } };

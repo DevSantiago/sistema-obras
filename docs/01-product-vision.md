@@ -285,15 +285,9 @@ Reglas principales:
 
 ### Visibilidad de solicitudes
 
-La visibilidad dentro del módulo Solicitudes depende del rol, la propiedad de la solicitud y el estado del flujo:
+Los borradores solo son visibles para su creador y el `ADMINISTRADOR`. Para consultar solicitudes enviadas se exige acceso activo al proyecto base y a la línea de negocio correspondiente; un acceso a `OBRA` no habilita `INTERVENTORIA` ni viceversa. Ser creador, haber aprobado anteriormente o tener permisos de aprobación o pago no reemplaza ese acceso. El `ADMINISTRADOR` conserva consulta transversal.
 
-- El creador conserva acceso a sus propias solicitudes.
-- `APROBADOR_1` recibe las solicitudes en `PENDIENTE_APROBADOR_1` y `DEVUELTA_APROBADOR_1`, además de las propias.
-- `APROBADOR_2` recibe las solicitudes en `PENDIENTE_APROBADOR_2`, además de las propias cuando corresponda.
-- `PAGOS` recibe las solicitudes en `PROGRAMADA_PAGO`, además de las propias cuando corresponda.
-- `ADMINISTRADOR` puede consultar todas las solicitudes.
-- Ningún usuario distinto del creador o del `ADMINISTRADOR` debe ver borradores ajenos.
-- El permiso genérico `CONSULTAR_TODO` no reemplaza las reglas específicas de visibilidad del módulo.
+Las bandejas y el historial respetan este alcance. Las acciones continúan sujetas a permisos y estado.
 
 ## Beneficiarios y proveedores
 

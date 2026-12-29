@@ -2,6 +2,12 @@
 
 # Sistema Obras
 
+## Continuidad entre sesiones
+
+Al iniciar una sesión, leer `CONTEXT.md` para conocer el punto de trabajo y
+`pendientes.md` para revisar el estado de las contradicciones. Actualizar esos
+archivos cuando cambie el estado del trabajo o se complete una promoción.
+
 Este documento contiene las reglas de ingeniería obligatorias para cualquier agente (Codex, ChatGPT, Claude, Cursor, Copilot, etc.) que contribuya a este repositorio.
 
 Estas reglas prevalecen sobre cualquier preferencia implícita del agente.

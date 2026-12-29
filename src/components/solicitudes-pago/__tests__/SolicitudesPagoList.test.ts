@@ -119,9 +119,40 @@ describe("usuarioPuedeEditarSolicitud", () => {
   it("permite al solicitante editar una solicitud que le fue devuelta", () => {
     expect(
       usuarioPuedeEditarSolicitud(
-        { ...solicitud, estado_actual: "DEVUELTA_SOLICITANTE" },
+        {
+          ...solicitud,
+          tipo_solicitud: "PAGO_PROVEEDOR",
+          estado_actual: "DEVUELTA_SOLICITANTE",
+        },
         usuario,
       ),
     ).toBe(true);
+  });
+
+  it("no ofrece editar una nómina grupal devuelta al solicitante", () => {
+    expect(
+      usuarioPuedeEditarSolicitud(
+        {
+          ...solicitud,
+          tipo_solicitud: "PAGO_NOMINA",
+          modalidad_nomina: "AGRUPADA_EXCEL",
+          estado_actual: "DEVUELTA_SOLICITANTE",
+        },
+        usuario,
+      ),
+    ).toBe(false);
+  });
+
+  it("no ofrece editar un tipo de solicitud sin formulario de edición", () => {
+    expect(
+      usuarioPuedeEditarSolicitud(
+        {
+          ...solicitud,
+          tipo_solicitud: "OTRO_PAGO",
+          estado_actual: "BORRADOR",
+        },
+        usuario,
+      ),
+    ).toBe(false);
   });
 });

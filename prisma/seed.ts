@@ -85,6 +85,12 @@ const permisosBase = [
     descripcion: "Permite marcar solicitudes como pagadas.",
   },
   {
+    codigo: "DEVOLVER_DESDE_PAGOS",
+    nombre: "Devolver desde Pagos",
+    descripcion:
+      "Permite devolver solicitudes programadas para pago a Aprobación nivel 1.",
+  },
+  {
     codigo: "CONSULTAR_TODO",
     nombre: "Consultar todo",
     descripcion:
@@ -119,6 +125,7 @@ const permisosPorRol: Record<string, string[]> = {
     "APROBAR_NIVEL_1",
     "APROBAR_NIVEL_2",
     "MARCAR_COMO_PAGADO",
+    "DEVOLVER_DESDE_PAGOS",
     "CONSULTAR_TODO",
     "CONSULTAR_FONDOS",
     "REGISTRAR_ANTICIPOS",
@@ -148,11 +155,12 @@ const permisosPorRol: Record<string, string[]> = {
   AUXILIAR_CONTABLE: [
     "CREAR_SOLICITUDES",
     "MARCAR_COMO_PAGADO",
+    "DEVOLVER_DESDE_PAGOS",
     "CONSULTAR_FONDOS",
     "REGISTRAR_ANTICIPOS",
     "REGISTRAR_PRESTAMOS",
   ],
-  PAGOS: ["MARCAR_COMO_PAGADO", "CONSULTAR_FONDOS"],
+  PAGOS: ["MARCAR_COMO_PAGADO", "DEVOLVER_DESDE_PAGOS", "CONSULTAR_FONDOS"],
   SOLICITANTE: ["CREAR_SOLICITUDES"],
 };
 

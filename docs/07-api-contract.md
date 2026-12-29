@@ -1001,6 +1001,8 @@ GET /api/v1/solicitudes-pago/{id}
 
 Obtiene el detalle completo de una solicitud.
 
+Los borradores solo son visibles para su creador y el `ADMINISTRADOR`. Para consultar solicitudes enviadas se exige acceso activo al proyecto base y a la línea de negocio correspondiente; un acceso a `OBRA` no habilita `INTERVENTORIA` ni viceversa. Ser creador, haber aprobado anteriormente o tener permisos de aprobación o pago no reemplaza ese acceso. El `ADMINISTRADOR` conserva consulta transversal.
+
 La propiedad `historial` retorna los eventos en orden cronológico descendente.
 Cada evento contiene `accion`, `descripcion`, `estado_anterior`,
 `estado_nuevo`, `cambios`, `creado_en` y el `usuario` responsable. El historial
@@ -1420,7 +1422,7 @@ El destino se determina por el estado y el nivel del usuario:
 - `DEVUELTA_APROBADOR_1` pasa a `DEVUELTA_SOLICITANTE` y libera la reserva.
 
 La devolución desde `PROGRAMADA_PAGO` solo puede ejecutarla el rol Pagos o el
-Auxiliar Contable con permiso `MARCAR_COMO_PAGADO`. Requiere el mismo motivo
+Auxiliar Contable con permiso `DEVOLVER_DESDE_PAGOS`. Requiere el mismo motivo
 obligatorio y registra al usuario, los estados de origen y destino y la fecha.
 
 La operación realiza la siguiente transición:
@@ -1760,7 +1762,7 @@ El motivo de la reversión es obligatorio.
 GET /api/v1/solicitudes-pago/{id}/comprobante
 ```
 
-Retorna el archivo del comprobante con disposición `inline`. Requiere que el usuario pueda consultar la solicitud por visibilidad total, relación con el flujo o acceso activo al proyecto. El comprobante puede corresponder a un pago directo o al detalle de una operación de efectivo.
+Retorna el archivo del comprobante con disposición `inline`. Requiere acceso activo al proyecto y a la línea de negocio de la solicitud, salvo el Administrador. El comprobante puede corresponder a un pago directo o al detalle de una operación de efectivo.
 
 ---
 

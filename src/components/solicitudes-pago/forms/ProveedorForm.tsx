@@ -469,13 +469,6 @@ export default function ProveedorForm({
                           </button>
                         );
                         })}
-                      <button
-                        type="button"
-                        className={styles.comboboxCreateAction}
-                        onClick={() => setCreandoBeneficiario(true)}
-                      >
-                        + Crear otro proveedor
-                      </button>
                     </>
                   ) : (
                     <div className={styles.comboboxEmptyState}>

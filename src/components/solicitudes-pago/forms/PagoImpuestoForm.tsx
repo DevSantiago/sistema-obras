@@ -423,7 +423,7 @@ export default function PagoImpuestoForm({
                 disabled={cargandoCatalogos || guardando}
               />
 
-              {busquedaEntidad &&
+              {busquedaEntidad.trim() &&
               !form.beneficiario_id &&
               !creandoEntidad ? (
                 <div className={styles.comboboxDropdown}>
@@ -445,13 +445,6 @@ export default function PagoImpuestoForm({
                           </span>
                         </button>
                       ))}
-                      <button
-                        type="button"
-                        className={styles.comboboxCreateAction}
-                        onClick={() => setCreandoEntidad(true)}
-                      >
-                        + Crear otra entidad recaudadora
-                      </button>
                     </>
                   ) : (
                     <div className={styles.comboboxEmptyState}>
