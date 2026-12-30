@@ -27,6 +27,7 @@ import {
   obtenerFondosPorIdsRepository,
   obtenerProyectoBaseActivoRepository,
   obtenerSolicitudPagoPorIdRepository,
+  obtenerAdjuntoSolicitudPagoRepository,
   SolicitudesPagoCambioConcurrenteError,
   devolverSolicitudPagoRepository,
   devolverSolicitudesPagoRepository,
@@ -54,6 +55,7 @@ import {
   consultarAprobacionesNivel1Service,
   consultarAprobacionesNivel2Service,
   obtenerSolicitudPagoPorIdService,
+  obtenerAdjuntoSolicitudPagoService,
 } from "../solicitudes-pago.service";
 
 vi.mock("@/modules/secuencias/secuencias.service", () => ({
@@ -98,6 +100,7 @@ vi.mock("../solicitudes-pago.repository", () => ({
   obtenerFondosPorIdsRepository: vi.fn(),
   obtenerProyectoBaseActivoRepository: vi.fn(),
   obtenerSolicitudPagoPorIdRepository: vi.fn(),
+  obtenerAdjuntoSolicitudPagoRepository: vi.fn(),
   eliminarSolicitudPagoRepository: vi.fn(),
   devolverSolicitudPagoRepository: vi.fn(),
   devolverSolicitudesPagoRepository: vi.fn(),
@@ -4241,6 +4244,82 @@ describe("solicitudes-pago.service - devolución de aprobaciones", () => {
     vi.mocked(storageService.eliminarArchivo).mockReset();
   });
 
+  describe.each(["individual", "lote"] as const)("adjuntos en devolución %s", (modo) => {
+    const metadata = {
+      nombre_archivo: "soporte.pdf",
+      ruta_archivo: "devoluciones/soporte.pdf",
+      nombre_bucket: "LOCAL",
+      tipo_mime: "application/pdf",
+      tamano_archivo: BigInt(1),
+    };
+
+    beforeEach(() => {
+      const solicitudes = ["solicitud-1", "solicitud-2"].map((id) => ({
+        ...solicitudProveedorBorrador,
+        id,
+        estado_actual: "PENDIENTE_APROBADOR_2",
+      }));
+      vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue(solicitudes[0] as never);
+      vi.mocked(obtenerSolicitudesPagoPorIdsRepository).mockResolvedValue(solicitudes as never);
+      vi.mocked(devolverSolicitudPagoRepository).mockResolvedValue({ count: 1 });
+      vi.mocked(devolverSolicitudesPagoRepository).mockResolvedValue({ count: 2 });
+      vi.mocked(storageService.guardarArchivo).mockResolvedValue(metadata);
+    });
+
+    function devolver(archivos: File[], motivo = "Corregir los soportes") {
+      return modo === "individual"
+        ? devolverSolicitudPagoService(usuarioAprobador2, "solicitud-1", { motivo, archivos })
+        : devolverSolicitudesPagoService(usuarioAprobador2, {
+            solicitud_ids: ["solicitud-1", "solicitud-2"], motivo, archivos,
+          });
+    }
+
+    it.each([
+      ["más de 10 archivos", () => Array.from({ length: 11 }, () => new File(["a"], "a.pdf", { type: "application/pdf" }))],
+      ["más de 10 MB", () => [new File([new Uint8Array(10 * 1024 * 1024 + 1)], "a.pdf", { type: "application/pdf" })]],
+      ["archivo vacío", () => [new File([], "a.pdf", { type: "application/pdf" })]],
+      ["tipo no permitido", () => [new File(["a"], "a.txt", { type: "text/plain" })]],
+    ] as const)("rechaza %s antes de guardar o cambiar estados", async (_, crearArchivos) => {
+      expect((await devolver(crearArchivos())).status).toBe(400);
+      expect(storageService.guardarArchivo).not.toHaveBeenCalled();
+      expect(devolverSolicitudPagoRepository).not.toHaveBeenCalled();
+      expect(devolverSolicitudesPagoRepository).not.toHaveBeenCalled();
+    });
+
+    it("acepta exactamente 10 archivos y el límite de 10 MB", async () => {
+      const archivos = Array.from({ length: 10 }, (_, i) => new File(
+        [i === 0 ? new Uint8Array(10 * 1024 * 1024) : "a"], `${i}.pdf`, { type: "application/pdf" },
+      ));
+      expect((await devolver(archivos)).status).toBe(200);
+      expect(storageService.guardarArchivo).toHaveBeenCalledTimes(10);
+      const persistir = modo === "individual" ? devolverSolicitudPagoRepository : devolverSolicitudesPagoRepository;
+      expect(persistir).toHaveBeenCalledWith(expect.objectContaining({
+        estadoDestino: "DEVUELTA_APROBADOR_1",
+        adjuntos: Array.from({ length: 10 }, () => expect.objectContaining({ subido_por: usuarioAprobador2.id })),
+      }));
+    });
+
+    it.each(["application/pdf", "image/png", "image/jpeg", "image/webp", "image/heic", "image/heif", "image/avif"])(
+      "acepta soportes %s", async (type) => {
+        expect((await devolver([new File(["a"], "soporte", { type })])).status).toBe(200);
+        expect(storageService.guardarArchivo).toHaveBeenCalledWith(expect.objectContaining({ tipo_mime: type }));
+      },
+    );
+
+    it("exige motivo aun cuando hay adjuntos", async () => {
+      expect((await devolver([new File(["a"], "a.pdf", { type: "application/pdf" })], "   ")).status).toBe(400);
+      expect(storageService.guardarArchivo).not.toHaveBeenCalled();
+    });
+
+    it("elimina los archivos cargados si falla la persistencia de la devolución", async () => {
+      const error = new Error("Fallo al persistir devolución");
+      const persistir = modo === "individual" ? devolverSolicitudPagoRepository : devolverSolicitudesPagoRepository;
+      vi.mocked(persistir).mockRejectedValue(error);
+      await expect(devolver([new File(["a"], "a.pdf", { type: "application/pdf" })])).rejects.toThrow(error);
+      expect(storageService.eliminarArchivo).toHaveBeenCalledWith(metadata.ruta_archivo);
+    });
+  });
+
   it("debe devolver desde nivel 1 al solicitante sin reserva", async () => {
     vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
       ...solicitudProveedorBorrador,
@@ -4592,5 +4671,39 @@ describe("solicitudes-pago.service - anulación en aprobación nivel 1", () => {
     expect(resultado.body.message).not.toContain("Comprobante.JPG");
     expect(storageService.guardarArchivo).not.toHaveBeenCalled();
     expect(registrarPagoNominaGrupalRepository).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("solicitudes-pago.service - descarga de soportes de devolución", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(obtenerSolicitudPagoPorIdRepository).mockResolvedValue({
+      ...solicitudProveedorBorrador, estado_actual: "DEVUELTA_SOLICITANTE",
+    } as never);
+    vi.mocked(obtenerAccesoActivoUsuarioProyectoLineaRepository).mockResolvedValue(null);
+    vi.mocked(obtenerAdjuntoSolicitudPagoRepository).mockResolvedValue(null);
+  });
+
+  it("rechaza la descarga sin acceso al proyecto y línea aunque sea el creador", async () => {
+    const resultado = await obtenerAdjuntoSolicitudPagoService(usuarioSolicitante, "solicitud-1", "adjunto-1");
+    expect(resultado.status).toBe(403);
+    expect(obtenerAdjuntoSolicitudPagoRepository).not.toHaveBeenCalled();
+  });
+
+  it("permite obtener el soporte cuando hay autorización de consulta", async () => {
+    vi.mocked(obtenerAccesoActivoUsuarioProyectoLineaRepository).mockResolvedValue(accesoDirectorMock as never);
+    const adjunto = { id: "adjunto-1", nombre_archivo: "soporte.pdf", ruta_archivo: "devoluciones/soporte.pdf", tipo_mime: "application/pdf" };
+    vi.mocked(obtenerAdjuntoSolicitudPagoRepository).mockResolvedValue(adjunto);
+    const resultado = await obtenerAdjuntoSolicitudPagoService(usuarioSolicitante, "solicitud-1", "adjunto-1");
+    expect(resultado.status).toBe(200);
+    expect(resultado.body.data).toEqual(adjunto);
+    expect(obtenerAdjuntoSolicitudPagoRepository).toHaveBeenCalledWith("solicitud-1", "adjunto-1");
+  });
+
+  it("rechaza un soporte que no pertenece a la solicitud autorizada", async () => {
+    vi.mocked(obtenerAccesoActivoUsuarioProyectoLineaRepository).mockResolvedValue(accesoDirectorMock as never);
+    const resultado = await obtenerAdjuntoSolicitudPagoService(usuarioSolicitante, "solicitud-1", "adjunto-ajeno");
+    expect(resultado.status).toBe(404);
   });
 });

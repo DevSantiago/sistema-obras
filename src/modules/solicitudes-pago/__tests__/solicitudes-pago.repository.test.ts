@@ -3,11 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const prismaMock = vi.hoisted(() => ({
   accesos_usuario_proyecto: { findMany: vi.fn() },
   solicitudes_pago: { findMany: vi.fn() },
+  $transaction: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
+vi.mock("@/modules/notificaciones/notificaciones-transiciones.repository", () => ({
+  crearNotificacionesTransicionesRepository: vi.fn(),
+}));
 
 import {
+  devolverSolicitudPagoRepository,
+  devolverSolicitudesPagoRepository,
   listarSolicitudesPagoRepository,
   listarSolicitudesAprobadasPorUsuarioRepository,
 } from "../solicitudes-pago.repository";
@@ -89,5 +95,53 @@ describe("solicitudes-pago.repository - alcance de consulta", () => {
         OR: [],
       } }),
     );
+  });
+});
+
+
+describe("solicitudes-pago.repository - soportes de devolución", () => {
+  it.each(["individual", "lote"] as const)("vincula los soportes al evento correspondiente en devolución %s", async (modo) => {
+    const tx = {
+      solicitudes_pago: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      devoluciones_solicitud_pago: {
+        create: vi.fn()
+          .mockResolvedValueOnce({ id: "devolucion-1" })
+          .mockResolvedValueOnce({ id: "devolucion-2" }),
+      },
+      adjuntos: { create: vi.fn().mockResolvedValue({ id: "adjunto-1" }) },
+      devoluciones_solicitud_pago_adjuntos: { createMany: vi.fn() },
+    };
+    prismaMock.$transaction.mockImplementation(async (operacion) => operacion(tx));
+    const datos = {
+      estadoDestino: "DEVUELTA_APROBADOR_1" as const,
+      motivo: "Corregir los soportes",
+      usuarioId: "usuario-1",
+      fecha: new Date(),
+      adjuntos: [{
+        nombre_archivo: "soporte.pdf", ruta_archivo: "devoluciones/soporte.pdf",
+        nombre_bucket: "LOCAL", tipo_mime: "application/pdf",
+        tamano_archivo: BigInt(1), subido_por: "usuario-1",
+      }],
+    };
+    if (modo === "individual") {
+      await devolverSolicitudPagoRepository({
+        ...datos, solicitudId: "solicitud-1", estadoOrigen: "PENDIENTE_APROBADOR_2", liberarReserva: false,
+      });
+    } else {
+      await devolverSolicitudesPagoRepository({
+        ...datos, solicitudes: ["solicitud-1", "solicitud-2"].map((id) => ({ id, estadoOrigen: "PENDIENTE_APROBADOR_2" as const })),
+      });
+    }
+    expect(tx.adjuntos.create).toHaveBeenCalledTimes(1);
+    const cantidad = modo === "individual" ? 1 : 2;
+    expect(tx.devoluciones_solicitud_pago_adjuntos.createMany).toHaveBeenCalledTimes(cantidad);
+    for (let i = 1; i <= cantidad; i++) {
+      expect(tx.devoluciones_solicitud_pago.create).toHaveBeenNthCalledWith(i, expect.objectContaining({
+        data: expect.objectContaining({ solicitud_pago_id: `solicitud-${i}`, motivo: datos.motivo }),
+      }));
+      expect(tx.devoluciones_solicitud_pago_adjuntos.createMany).toHaveBeenNthCalledWith(i, {
+        data: [{ devolucion_solicitud_pago_id: `devolucion-${i}`, adjunto_id: "adjunto-1" }],
+      });
+    }
   });
 });
