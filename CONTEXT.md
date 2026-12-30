@@ -18,7 +18,19 @@ Este documento únicamente explica el porqué de muchas decisiones para evitar q
 
 ## Trabajo actual
 
-- Trabajo actual en `codex/hu-2106-crear-solo-sin-coincidencia`, actualizada desde
+- HU-2107 se integra a `dev` desde `codex/hu-2107-pruebas-y-estado`.
+  Se agregaron 33 pruebas para adjuntos de devolución y pasaron 195 pruebas
+  relacionadas en 6 archivos, además del build. HU-2107 queda `EN_PRUEBAS`
+  en el backlog local, con validación funcional en navegador y promoción
+  a STG pendientes. Los documentos de `docs` permanecen locales.
+
+- HU-2106 integrada y publicada en `dev` (`385b259`) y promovida a `stg`
+  mediante `be57b5c`. GitHub Actions aprobó 578 pruebas y publicó la imagen.
+  El primer despliegue falló por timeout SSH. El reintento del workflow
+  52617802153 terminó exitosamente, incluida la verificación pública de salud.
+  STG ya está desplegado; validación funcional manual pendiente.
+
+- HU-2106 se trabajó en `codex/hu-2106-crear-solo-sin-coincidencia`, actualizada desde
   `dev` (`6eb2484`). Los cuatro formularios ofrecen crear beneficiarios solo
   con búsqueda no vacía sin coincidencias. Pruebas focalizadas aprobadas
   (22 tests) y build completado. El usuario confirmó en local la aparición de
